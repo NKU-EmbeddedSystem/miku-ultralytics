@@ -130,5 +130,11 @@ erasing: 0.4 # (float) random erasing probability for classification (0.0–1.0)
 # Custom config.yaml ---------------------------------------------------------------------------------------------------
 cfg: # (str, optional) path to a config.yaml that overrides defaults
 
+# LwF (Learning without Forgetting) settings ----------------------------------------------------------------------------
+Lwf_enable: False # (bool) enable LwF distillation during training
+Lwf_lambda: 1e-4 # (float) weight coefficient for distillation loss
+Lwf_temperature: 1.0 # (float) temperature for KL divergence in distillation
+Lwf_weights: "" # (str, optional) path to old (teacher) model weights for LwF distillation
+
 # Tracker settings ------------------------------------------------------------------------------------------------------
 tracker: botsort.yaml # (str) tracker config file: botsort.yaml or bytetrack.yaml
