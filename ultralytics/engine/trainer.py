@@ -45,7 +45,7 @@ from ultralytics.utils import (
 from ultralytics.utils.autobatch import check_train_batch_size
 from ultralytics.utils.checks import check_amp, check_file, check_imgsz, check_model_file_from_stem, print_args
 from ultralytics.utils.dist import ddp_cleanup, generate_ddp_command
-from ultralytics.utils.files import get_latest_run
+from ultralytics.utils.files import atomic_write_bytes, get_latest_run
 from ultralytics.utils.plotting import plot_results
 from ultralytics.utils.torch_utils import (
     TORCH_2_4,
@@ -664,13 +664,13 @@ class BaseTrainer:
         )
         serialized_ckpt = buffer.getvalue()  # get the serialized content to save
 
-        # Save checkpoints
+        # Save checkpoints atomically so a killed process never corrupts the previous one
         self.wdir.mkdir(parents=True, exist_ok=True)  # ensure weights directory exists
-        self.last.write_bytes(serialized_ckpt)  # save last.pt
+        atomic_write_bytes(serialized_ckpt, self.last)  # save last.pt
         if self.best_fitness == self.fitness:
-            self.best.write_bytes(serialized_ckpt)  # save best.pt
+            atomic_write_bytes(serialized_ckpt, self.best)  # save best.pt
         if (self.save_period > 0) and (self.epoch % self.save_period == 0):
-            (self.wdir / f"epoch{self.epoch}.pt").write_bytes(serialized_ckpt)  # save epoch, i.e. 'epoch3.pt'
+            atomic_write_bytes(serialized_ckpt, self.wdir / f"epoch{self.epoch}.pt")  # save epoch, i.e. 'epoch3.pt'
         return True
 
     def get_dataset(self):

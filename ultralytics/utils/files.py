@@ -180,6 +180,31 @@ def get_latest_run(search_dir: str = ".") -> str:
     return max(last_list, key=os.path.getctime) if last_list else ""
 
 
+def atomic_write_bytes(payload: bytes, destination: str | Path) -> None:
+    """Write bytes beside the destination, then replace it in one step.
+
+    A checkpoint written in place is left half-written if the writing process is
+    killed mid-write, and the previous checkpoint is destroyed at the same time.
+    Writing to a temporary sibling and renaming keeps the destination either the
+    old complete file or the new complete file at every instant. Writers must be
+    single-per-destination, which holds for the rank-0 training process.
+
+    Args:
+        payload (bytes): Serialized checkpoint content.
+        destination (str | Path): Final path owned by a single writer.
+
+    Examples:
+        >>> atomic_write_bytes(b"checkpoint", Path("weights/last.pt"))
+    """
+    final = Path(destination)
+    temporary = final.with_name(final.name + ".tmp")
+    try:
+        temporary.write_bytes(payload)
+        os.replace(temporary, final)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def update_models(model_names: tuple = ("yolo26n.pt",), source_dir: Path = Path("."), update_names: bool = False):
     """Update and re-save specified YOLO models in an 'updated_models' subdirectory.
 
